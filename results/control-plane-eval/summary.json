@@ -1,0 +1,33 @@
+{
+  "corpus_path": "corpus/control_plane_tasks.json",
+  "journal_path": "results/control-plane-eval/events.jsonl",
+  "total_tasks": 24,
+  "completed": 17,
+  "dead_letters": 5,
+  "cancelled": 2,
+  "transient_retry_recoveries": 4,
+  "uncertain_reconciled_post_commit": 2,
+  "uncertain_reconciled_pre_commit_retried": 1,
+  "total_side_effects_applied": 17,
+  "duplicate_side_effects": 0,
+  "ordering_violations": 0,
+  "state_mismatch_after_replay": 0,
+  "post_restart_idempotency_hits": 17,
+  "latency_ms": {
+    "p50": 0.008,
+    "p95": 0.0251,
+    "max": 0.0787
+  },
+  "event_counts": {
+    "outbox_enqueued": 24,
+    "dispatch": 28,
+    "completed": 15,
+    "retryable_failure": 6,
+    "retry_scheduled": 5,
+    "uncertain_delivery": 3,
+    "reconciled_completed": 2,
+    "reconciled_not_applied": 1,
+    "dead_letter": 5,
+    "cancelled": 2
+  }
+}

@@ -1,0 +1,55 @@
+# Agent Reliability Harness
+
+A zero-dependency Python control-plane reliability harness for tool-using agents.
+
+It models and tests the exact failure boundaries that break real browser/mobile agent bridges in production (designed as a clean, sanitized companion to [`phone-control`](https://github.com/under-stand/phone-control)):
+
+* **Durable Command Outbox & Idempotency**: stable `command_id` identity, payload-collision rejection, and zero duplicate side effects across retries and process restarts.
+* **Explicit `uncertain` Delivery State & Reconciliation**: post-dispatch network timeouts enter an explicit `uncertain` state that **blocks blind re-execution** until a read-only state probe reconciles whether the remote side effect landed.
+* **Page-Generation & Device-Lease Fencing (`BrowserBridgeAdapter`)**: prevents stale UI clicks after navigation (`expected_generation != page_generation`) and rejects expired relay leases (`lease_id` fencing).
+* **Retryable vs. Permanent Failures, Cancellation & Dead-Letters**: exponential backoff scheduling with full event visibility.
+* **Auditable JSONL Event Journal & Crash-Restart Recovery**: `recover_from_journal()` reconstructs full outbox state after a simulated process crash and verifies causal state-machine invariants (`verify_event_ordering()`).
+
+## Repository Structure
+
+```text
+agent-reliability-harness/
+  agent_harness/
+    core.py          # ReliableCommandBus, UncertainDeliveryError, reconcile(), recover_from_journal(), causal ordering audit
+    adapters.py      # Sanitized BrowserBridgeAdapter with page-generation fencing, lease rotation, approval gates & probe()
+    corpus_eval.py   # 24-task multi-scenario evaluator + crash-restart replay benchmark
+    demo.py          # Minimal 20-task synthetic command bus demo
+  corpus/
+    control_plane_tasks.json    # Fixed 24-task corpus (navigate, click, screenshot, approval, cancel, reconnect, uncertain ACK drop)
+  results/
+    control-plane-eval/         # Persisted events.jsonl, summary.json, and EXPERIMENT.md
+  tests/
+    test_bus.py                 # Unit & corpus invariant tests
+```
+
+## Quick Start
+
+```bash
+# 1. Run full unit test suite (zero third-party dependencies)
+python3 -m unittest discover -s tests -v
+
+# 2. Run the 24-task browser/relay control-plane corpus + crash-restart replay evaluation
+python3 -m agent_harness.corpus_eval \
+  --corpus corpus/control_plane_tasks.json \
+  --output-dir results/control-plane-eval
+
+# 3. Optional minimal synthetic demo
+python3 -m agent_harness.demo --tasks 20 --journal results/demo_events.jsonl
+```
+
+## Fixed 24-Task Control-Plane Evaluation Summary
+
+See [`results/control-plane-eval/EXPERIMENT.md`](results/control-plane-eval/EXPERIMENT.md) and [`results/control-plane-eval/summary.json`](results/control-plane-eval/summary.json) for full persisted outputs:
+
+* **Total tasks**: `24` (`17` completed, `5` deterministic dead-letters caught by safety/fencing gates, `2` user-cancelled before dispatch)
+* **Transient transport recoveries**: `4` (including `1` pre-commit uncertain socket EOF safely retried after negative probe)
+* **Post-commit uncertain ACK drops reconciled without re-execution**: `2` (`#confirm-order` and `appr-export` confirmed via read-only probe)
+* **Safety & fencing catches (dead-lettered)**: stale page generation (`1`), stale device lease after reconnect (`1`), missing human approval (`1`), blocked `ftp://` scheme (`1`), exhausted upstream outage budget (`1`)
+* **Duplicate side effects**: **`0`**
+* **Causal event ordering violations**: **`0`**
+* **Post-crash journal recovery idempotency hits**: **`17 / 17`** (`0` state mismatches)
