@@ -9,6 +9,7 @@ It models and tests the exact failure boundaries that break real browser/mobile 
 * **Page-Generation & Device-Lease Fencing (`BrowserBridgeAdapter`)**: prevents stale UI clicks after navigation (`expected_generation != page_generation`) and rejects expired relay leases (`lease_id` fencing).
 * **Retryable vs. Permanent Failures, Cancellation & Dead-Letters**: exponential backoff scheduling with full event visibility.
 * **Auditable JSONL Event Journal & Crash-Restart Recovery**: `recover_from_journal()` reconstructs full outbox state after a simulated process crash and verifies causal state-machine invariants (`verify_event_ordering()`).
+* **Contiguous Prefix Watermark Sync & Anti-Double-Fault Load Shedding (`watermark_and_shedding.py`)**: prevents silent item loss under out-of-order batch failures via contiguous timestamp-group watermarks + pre-fetch digest deduplication + binary blob fast-loading, and isolates telemetry observer faults on RPC queue-timeout shedding paths.
 
 ## Repository Structure
 
@@ -18,6 +19,7 @@ agent-reliability-harness/
     core.py          # ReliableCommandBus, UncertainDeliveryError, reconcile(), recover_from_journal(), causal ordering audit
     adapters.py      # Sanitized BrowserBridgeAdapter with page-generation fencing, lease rotation, approval gates & probe()
     corpus_eval.py   # 24-task multi-scenario evaluator + crash-restart replay benchmark
+    watermark_and_shedding.py # Contiguous prefix watermark syncer + anti-double-fault queue load shedder
     demo.py          # Minimal 20-task synthetic command bus demo
   corpus/
     control_plane_tasks.json    # Fixed 24-task corpus (navigate, click, screenshot, approval, cancel, reconnect, uncertain ACK drop)
@@ -25,6 +27,7 @@ agent-reliability-harness/
     control-plane-eval/         # Persisted events.jsonl, summary.json, and EXPERIMENT.md
   tests/
     test_bus.py                 # Unit & corpus invariant tests
+    test_watermark_and_shedding.py # Contiguous watermark & observer fault-isolation tests
 ```
 
 ## Quick Start
@@ -38,7 +41,10 @@ python3 -m agent_harness.corpus_eval \
   --corpus corpus/control_plane_tasks.json \
   --output-dir results/control-plane-eval
 
-# 3. Optional minimal synthetic demo
+# 3. Run contiguous watermark recovery & anti-double-fault queue load-shedding verification
+python3 -m agent_harness.watermark_and_shedding
+
+# 4. Optional minimal synthetic demo
 python3 -m agent_harness.demo --tasks 20 --journal results/demo_events.jsonl
 ```
 
