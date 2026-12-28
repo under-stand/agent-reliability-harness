@@ -1,4 +1,11 @@
 from .adapters import BrowserBridgeAdapter, SimulatedBrowserState
+from .branch_kv_saga import (
+    ExpiredBranchLeaseError,
+    KVPromotionRecord,
+    MultiBranchKVControlPlane,
+    StaleSnapshotEpochError,
+    UncertainKVPromotionError,
+)
 from .core import (
     Command,
     Event,
@@ -15,10 +22,15 @@ __all__ = [
     "Command",
     "Event",
     "ExecutionResult",
+    "ExpiredBranchLeaseError",
+    "KVPromotionRecord",
+    "MultiBranchKVControlPlane",
     "PermanentError",
     "ReliableCommandBus",
     "RetryableError",
     "SimulatedBrowserState",
+    "StaleSnapshotEpochError",
     "UncertainDeliveryError",
+    "UncertainKVPromotionError",
     "verify_event_ordering",
 ]

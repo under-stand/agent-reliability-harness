@@ -10,6 +10,7 @@ It models and tests the exact failure boundaries that break real browser/mobile 
 * **Retryable vs. Permanent Failures, Cancellation & Dead-Letters**: exponential backoff scheduling with full event visibility.
 * **Auditable JSONL Event Journal & Crash-Restart Recovery**: `recover_from_journal()` reconstructs full outbox state after a simulated process crash and verifies causal state-machine invariants (`verify_event_ordering()`).
 * **Contiguous Prefix Watermark Sync & Anti-Double-Fault Load Shedding (`watermark_and_shedding.py`)**: prevents silent item loss under out-of-order batch failures via contiguous timestamp-group watermarks + pre-fetch digest deduplication + binary blob fast-loading, and isolates telemetry observer faults on RPC queue-timeout shedding paths.
+* **Multi-Branch Agentic KV/State Lease Fencing & Tiered-KV Promotion Saga (`branch_kv_saga.py`)**: prevents zombie parallel tool/reasoning branches from overwriting compacted shared prefix KV / recurrent `Gated-DeltaNet` states via `(lease_id, snapshot_epoch)` fencing, and reconciles `uncertain` tiered KV DMA promotions (`SSD/DRAM -> HBM`) via read-only HBM digest probes with zero VRAM block leaks or double-allocations.
 
 ## Repository Structure
 
