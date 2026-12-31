@@ -11,6 +11,7 @@ It models and tests the exact failure boundaries that break real browser/mobile 
 * **Auditable JSONL Event Journal & Crash-Restart Recovery**: `recover_from_journal()` reconstructs full outbox state after a simulated process crash and verifies causal state-machine invariants (`verify_event_ordering()`).
 * **Contiguous Prefix Watermark Sync & Anti-Double-Fault Load Shedding (`watermark_and_shedding.py`)**: prevents silent item loss under out-of-order batch failures via contiguous timestamp-group watermarks + pre-fetch digest deduplication + binary blob fast-loading, and isolates telemetry observer faults on RPC queue-timeout shedding paths.
 * **Multi-Branch Agentic KV/State Lease Fencing & Tiered-KV Promotion Saga (`branch_kv_saga.py`)**: prevents zombie parallel tool/reasoning branches from overwriting compacted shared prefix KV / recurrent `Gated-DeltaNet` states via `(lease_id, snapshot_epoch)` fencing, and reconciles `uncertain` tiered KV DMA promotions (`SSD/DRAM -> HBM`) via read-only HBM digest probes with zero VRAM block leaks or double-allocations.
+* **Cross-PID-Namespace SHM Fencing, `V ⊂ VA` Tool Capability Gate & Compute-First Prefetch (`shm_pidns_and_tool_gate.py`)**: encodes `/proc/self/ns/pid` inodes to stop `--ipc=host` cross-container SHM sweeps from unlinking live engines, enforces deterministic tool/schema/approval containment before dispatch, and models overlapped host-to-device prefetch (`+0.00 µs` exposed stall when hidden).
 
 ## Repository Structure
 
@@ -22,6 +23,7 @@ agent-reliability-harness/
     corpus_eval.py   # 24-task multi-scenario evaluator + crash-restart replay benchmark
     watermark_and_shedding.py # Contiguous prefix watermark syncer + anti-double-fault queue load shedder
     branch_kv_saga.py # Multi-branch KV/state (lease_id, snapshot_epoch) fencing & tiered-KV DMA promotion saga
+    shm_pidns_and_tool_gate.py # Cross-PID-namespace SHM orphan guard, V⊂VA tool gate & Compute-First prefetch model
     demo.py          # Minimal 20-task synthetic command bus demo
   corpus/
     control_plane_tasks.json    # Fixed 24-task corpus (navigate, click, screenshot, approval, cancel, reconnect, uncertain ACK drop)
@@ -31,6 +33,7 @@ agent-reliability-harness/
     test_bus.py                 # Unit & corpus invariant tests
     test_watermark_and_shedding.py # Contiguous watermark & observer fault-isolation tests
     test_branch_kv_saga.py      # Multi-branch snapshot-epoch lease fencing & uncertain DMA saga tests
+    test_shm_pidns_and_tool_gate.py # Cross-PID-namespace SHM guard, V⊂VA tool gate & prefetch overlap tests
 ```
 
 ## Quick Start
@@ -50,7 +53,10 @@ python3 -m agent_harness.watermark_and_shedding
 # 4. Run multi-branch KV/state lease fencing & tiered-KV DMA promotion saga verification
 python3 -m agent_harness.branch_kv_saga
 
-# 5. Optional minimal synthetic demo
+# 5. Run cross-PID-namespace SHM guard, V⊂VA tool gate & Compute-First prefetch check
+python3 -m agent_harness.shm_pidns_and_tool_gate
+
+# 6. Optional minimal synthetic demo
 python3 -m agent_harness.demo --tasks 20 --journal results/demo_events.jsonl
 ```
 
