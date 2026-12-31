@@ -2,7 +2,7 @@
 
 A zero-dependency Python control-plane reliability harness for tool-using agents.
 
-It models and tests the exact failure boundaries that break real browser/mobile agent bridges in production (designed as a clean, sanitized companion to [`phone-control`](https://github.com/under-stand/phone-control)):
+It models and tests the exact failure boundaries that break real browser/mobile agent bridges and multi-branch LLM serving runtimes in production:
 
 * **Durable Command Outbox & Idempotency**: stable `command_id` identity, payload-collision rejection, and zero duplicate side effects across retries and process restarts.
 * **Explicit `uncertain` Delivery State & Reconciliation**: post-dispatch network timeouts enter an explicit `uncertain` state that **blocks blind re-execution** until a read-only state probe reconciles whether the remote side effect landed.
@@ -21,6 +21,7 @@ agent-reliability-harness/
     adapters.py      # Sanitized BrowserBridgeAdapter with page-generation fencing, lease rotation, approval gates & probe()
     corpus_eval.py   # 24-task multi-scenario evaluator + crash-restart replay benchmark
     watermark_and_shedding.py # Contiguous prefix watermark syncer + anti-double-fault queue load shedder
+    branch_kv_saga.py # Multi-branch KV/state (lease_id, snapshot_epoch) fencing & tiered-KV DMA promotion saga
     demo.py          # Minimal 20-task synthetic command bus demo
   corpus/
     control_plane_tasks.json    # Fixed 24-task corpus (navigate, click, screenshot, approval, cancel, reconnect, uncertain ACK drop)
@@ -29,6 +30,7 @@ agent-reliability-harness/
   tests/
     test_bus.py                 # Unit & corpus invariant tests
     test_watermark_and_shedding.py # Contiguous watermark & observer fault-isolation tests
+    test_branch_kv_saga.py      # Multi-branch snapshot-epoch lease fencing & uncertain DMA saga tests
 ```
 
 ## Quick Start
@@ -45,7 +47,10 @@ python3 -m agent_harness.corpus_eval \
 # 3. Run contiguous watermark recovery & anti-double-fault queue load-shedding verification
 python3 -m agent_harness.watermark_and_shedding
 
-# 4. Optional minimal synthetic demo
+# 4. Run multi-branch KV/state lease fencing & tiered-KV DMA promotion saga verification
+python3 -m agent_harness.branch_kv_saga
+
+# 5. Optional minimal synthetic demo
 python3 -m agent_harness.demo --tasks 20 --journal results/demo_events.jsonl
 ```
 

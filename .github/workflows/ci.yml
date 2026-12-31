@@ -19,3 +19,4 @@ jobs:
         run: |
           python -m agent_harness.corpus_eval --corpus corpus/control_plane_tasks.json --output-dir /tmp/eval
           python -m agent_harness.watermark_and_shedding --output /tmp/eval/watermark_and_shedding.json
+          python -m agent_harness.branch_kv_saga

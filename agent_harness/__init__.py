@@ -17,7 +17,10 @@ from .core import (
     verify_event_ordering,
 )
 
+__version__ = "0.2.0"
+
 __all__ = [
+    "__version__",
     "BrowserBridgeAdapter",
     "Command",
     "Event",

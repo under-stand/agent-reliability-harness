@@ -1,5 +1,5 @@
 [project]
 name = "agent-reliability-harness"
-version = "0.1.0"
+version = "0.2.0"
 description = "Dependency-free reliability primitives and evaluation harness for tool-using agents"
 requires-python = ">=3.8"
